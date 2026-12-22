@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.0.4a1](https://github.com/OpenVoiceOS/ovos-stt-plugin-sherpa-onnx/tree/0.0.4a1) (2026-12-22)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-stt-plugin-sherpa-onnx/compare/0.0.3a2...0.0.4a1)
+
+**Merged pull requests:**
+
+- fix: include root config.json in Fourier Hub snapshot download [\#15](https://github.com/OpenVoiceOS/ovos-stt-plugin-sherpa-onnx/pull/15) ([Nathan-Roll1](https://github.com/Nathan-Roll1))
+- Add offline Qwen3-ASR recognition and Fourier model selection [\#14](https://github.com/OpenVoiceOS/ovos-stt-plugin-sherpa-onnx/pull/14) ([Nathan-Roll1](https://github.com/Nathan-Roll1))
+- fix\(ci\): publish an alpha when a contributor's pull request merges [\#13](https://github.com/OpenVoiceOS/ovos-stt-plugin-sherpa-onnx/pull/13) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.0.3a2](https://github.com/OpenVoiceOS/ovos-stt-plugin-sherpa-onnx/tree/0.0.3a2) (2026-09-26)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-stt-plugin-sherpa-onnx/compare/0.0.3a1...0.0.3a2)
