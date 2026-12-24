@@ -37,6 +37,7 @@ tree = ast.parse(SOURCE)
 load = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == "_load_model")
 node = next(n for n in load.body if isinstance(n, ast.If)
             and ast.unparse(n.test) == "model_type == 'transducer'")
+chain = node
 
 loaders = {}
 while node is not None:
@@ -48,7 +49,7 @@ while node is not None:
     loaders[name] = (keys, provider, threads)
     node = node.orelse[0] if node.orelse and isinstance(node.orelse[0], ast.If) else None
 
-common = config_gets(load.body)
+common = config_gets(n for n in load.body if n is not chain)
 
 
 def rows(text, heading):
@@ -90,7 +91,7 @@ check(listed == set(examples), f"example rows differ from __main__: {listed ^ se
 
 # common keys of the README
 readme_keys = {r[0].strip("`"): r[1].strip("`") for r in rows(README, "Configuration")}
-want = {k: "none" if v is None else str(v) for k, v in common.items() if k in readme_keys}
+want = {k: "none" if v is None else str(v) for k, v in common.items()}
 want["num_threads"] = str(loaders["qwen3-asr"][2])
 check(readme_keys == want, f"README key table {readme_keys} != {want}")
 
@@ -111,7 +112,9 @@ for path in [ROOT / "README.md", *sorted((ROOT / "docs").glob("*.md"))]:
         name = config.get("model_type", common["model_type"])
         check(name in loaders, f"{path.name}: unknown model_type {name}")
         if name in loaders:
-            known = set(common) | set(loaders[name][0]) | {"num_threads"}
+            known = set(common) | set(loaders[name][0])
+            if loaders[name][2] is not None:
+                known.add("num_threads")
             check(set(config) <= known, f"{path.name}: keys not read: {set(config) - known}")
 
 # download URL, pinned revision, extra and index

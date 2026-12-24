@@ -49,7 +49,7 @@ The plugin has no default model. Set `model`, or give the paths of your model fi
 
 Each model type also has keys for its file names. See [model types](docs/model-types.md).
 
-You cannot select a language. The plugin does not pass `lang`, or the language of a request, to sherpa-onnx. A multilingual model thus runs with the sherpa-onnx default for its language. The plugin reports an empty set of languages.
+You cannot select a language. The plugin does not pass `lang`, or the language of a request, to sherpa-onnx. A multilingual model thus runs with the sherpa-onnx default. For `whisper` and `nemo-canary` that default is English. The plugin reports an empty set of languages.
 
 ## Use from Python
 
