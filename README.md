@@ -1,30 +1,25 @@
-# OpenVoiceOS STT Plugin - Sherpa ONNX
+# OpenVoiceOS STT plugin for sherpa-onnx
+<!-- agent-hint
+covers: what the plugin does, how to install it, its mycroft.conf keys and one Python example
+source: ovos_stt_plugin_sherpa_onnx/__init__.py, setup.py, requirements.txt
+generated: no
+verify: python3 docs/check_examples.py
+see: docs/index.md
+-->
 
-An OpenVoiceOS Speech-to-Text plugin that uses [Sherpa-ONNX](https://github.com/k2-fsa/sherpa-onnx), the Kaldi-based speech recognition toolkit from k2-fsa. The plugin runs fully offline and supports Transducer, Whisper, Moonshine, Paraformer, and several CTC model architectures.
-
-## Description
-
-This plugin lets OpenVoiceOS run offline speech recognition with models compatible with the ONNX runtime. If you give it a model ID, it downloads the model from the `k2-fsa` repository. If you give it local file paths, it uses those instead.
+This [OpenVoiceOS](https://github.com/OpenVoiceOS) speech-to-text plugin runs [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) offline models. Recognition runs on your device. The plugin transcribes one complete recording at a time, and it does not stream.
 
 ## Install
 
 ```bash
-pip install ovos-stt-plugin-sherpa-onnx
+uv pip install --prerelease=allow ovos-stt-plugin-sherpa-onnx
 ```
 
-## Models
-
-Find available models on the [sherpa-onnx releases page](https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models).
-
-The `model` key usually matches the name of the release archive, for example `sherpa-onnx-nemo-fast-conformer-transducer-en-de-es-fr-14288`.
+The flag is necessary because the stable release does not have Qwen3-ASR or the Moonshine file names of these pages.
 
 ## Configuration
 
-Add the following to your `mycroft.conf`. The configuration keys depend on the `model_type` you choose.
-
-### Basic usage (Transducer)
-
-This is the standard configuration for Zipformer and Conformer transducer models.
+Set the plugin in `mycroft.conf`:
 
 ```json
 {
@@ -42,132 +37,51 @@ This is the standard configuration for Zipformer and Conformer transducer models
 }
 ```
 
-### Supported model types and examples
+The plugin has no default model. Set `model`, or give the paths of your model files.
 
-The plugin supports many architectures. Below are configuration examples for the most common ones.
+| Key | Default | Effect |
+| :--- | :--- | :--- |
+| `model` | none | Name of a model to download. See [models](docs/models.md). |
+| `model_type` | `transducer` | Selects the sherpa-onnx loader. See [model types](docs/model-types.md). |
+| `provider` | `cpu` | ONNX Runtime provider. Only `transducer` and `qwen3-asr` use it. |
+| `model_dir` | none | Directory of a local model. Only `qwen3-asr` uses it. |
+| `num_threads` | `2` | Number of threads. Only `qwen3-asr` uses it. |
 
-#### Whisper
+Each model type also has keys for its file names. See [model types](docs/model-types.md).
 
-```json
-{
-  "model": "sherpa-onnx-whisper-turbo",
-  "model_type": "whisper",
-  "encoder": "turbo-encoder.int8.onnx",
-  "decoder": "turbo-decoder.int8.onnx",
-  "tokens": "turbo-tokens.txt"
-}
+You cannot select a language. The plugin does not pass `lang`, or the language of a request, to sherpa-onnx. A multilingual model thus runs with the sherpa-onnx default. For `whisper` and `nemo-canary` that default is English. See [issue #17](https://github.com/OpenVoiceOS/ovos-stt-plugin-sherpa-onnx/issues/17). The plugin reports an empty set of languages.
+
+## Use from Python
+
+```python
+from ovos_plugin_manager.utils.audio import AudioData
+from ovos_stt_plugin_sherpa_onnx import SherpaOnnxSTT
+
+stt = SherpaOnnxSTT(config={
+    "model": "sherpa-onnx-moonshine-base-en-int8",
+    "model_type": "moonshine",
+})
+audio = AudioData.from_file("speech.wav")
+print(stt.execute(audio))
 ```
 
-#### Moonshine
+Replace `speech.wav` with your own WAV, AIFF or FLAC file. The first run downloads the model.
 
-```json
-{
-  "model": "sherpa-onnx-moonshine-base-en-int8",
-  "model_type": "moonshine",
-  "encoder": "encode.int8.onnx",
-  "uncached_decoder": "uncached_decode.int8.onnx",
-  "cached_decoder": "cached_decode.int8.onnx",
-  "preprocessor": "preprocess.onnx",
-  "tokens": "tokens.txt"
-}
-```
+## Documentation
 
-#### Paraformer
-
-```json
-{
-  "model": "sherpa-onnx-paraformer-en-2024-03-09",
-  "model_type": "paraformer",
-  "model_file": "model.int8.onnx",
-  "tokens": "tokens.txt"
-}
-```
-
-#### Generic CTC (Zipformer, NeMo, WeNet, TeleSpeech, etc.)
-
-For `model_type` values like `zipformer-ctc`, `nemo-ctc`, `wenet-ctc`, `telespeech-ctc`, `tdnn-ctc`:
-
-```json
-{
-  "model": "sherpa-onnx-zipformer-ctc-en-2023-10-02",
-  "model_type": "zipformer-ctc",
-  "model_file": "model.int8.onnx",
-  "tokens": "tokens.txt"
-}
-```
-
-#### Sense Voice
-
-```json
-{
-  "model": "sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2025-09-09",
-  "model_type": "sense-voice",
-  "model_file": "model.int8.onnx",
-  "tokens": "tokens.txt"
-}
-```
-
-#### FireRed ASR
-
-```json
-{
-  "model": "sherpa-onnx-fire-red-asr-large-zh_en-2025-02-16",
-  "model_type": "fire-red-asr",
-  "encoder": "encoder.int8.onnx",
-  "decoder": "decoder.int8.onnx",
-  "tokens": "tokens.txt"
-}
-```
-
-#### FunASR Nano
-
-```json
-{
-  "model": "sherpa-onnx-funasr-nano-int8-2025-12-30",
-  "model_type": "funasr-nano",
-  "llm": "llm.int8.onnx",
-  "embedding": "embedding.int8.onnx",
-  "encoder_adaptor": "encoder_adaptor.int8.onnx",
-  "tokenizer": "Qwen3-0.6B"
-}
-```
-
-## Advanced: using local models
-
-If you do not set the `model` key, the plugin does not download anything. Instead, give it absolute paths to the model files in the specific keys, such as `encoder`, `decoder`, or `model_file`.
-
-```json
-{
-  "stt": {
-    "module": "ovos-stt-plugin-sherpa-onnx",
-    "ovos-stt-plugin-sherpa-onnx": {
-      "model_type": "transducer",
-      "encoder": "/path/to/encoder.onnx",
-      "decoder": "/path/to/decoder.onnx",
-      "joiner": "/path/to/joiner.onnx",
-      "tokens": "/path/to/tokens.txt"
-    }
-  }
-}
-```
-
-## Offline Qwen3-ASR
-
-Install the plugin with `pip install "ovos-stt-plugin-sherpa-onnx[hub]"` for Hugging Face downloads. One opt-in English model is the [Oruk Fourier 2B INT8 export](https://huggingface.co/oruk/oruk-fourier-2b). Under `stt.ovos-stt-plugin-sherpa-onnx`, set:
-
-```json
-{"model_type": "qwen3-asr", "model": "oruk/oruk-fourier-2b", "num_threads": 4}
-```
-
-The first use downloads the pinned 2.41 GB ONNX pack. After that, set `HF_HUB_OFFLINE=1` to use the cache without network access. For another local Qwen3-ASR export, use `model_dir` instead of `model` to select the directory with its frontend, encoder, decoder and tokenizer. Oruk's English-only weights are CC BY-NC 4.0; hosted/API serving and commercial use require separate permission.
+| Page | What you get there |
+| :--- | :--- |
+| [Models](docs/models.md) | Where the model files come from, where the cache is, and how to use local files and Qwen3-ASR. |
+| [Model types](docs/model-types.md) | The file keys of each `model_type`, their defaults and example models. |
+| [STT plugins, OVOS technical manual](https://openvoiceos.github.io/beta-technical-manual/stt-plugins/) | How OpenVoiceOS uses speech-to-text plugins, and which other plugins exist. |
 
 ## Related projects
 
-- [k2-fsa/sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx): the speech recognition toolkit this plugin wraps.
-- [TigreGotico/ovos-stt-plugin-onnx-asr](https://github.com/TigreGotico/ovos-stt-plugin-onnx-asr): a sibling offline OVOS STT plugin built on the `onnx-asr` runtime.
-- [TigreGotico/ovos-stt-plugin-fasterwhisper](https://github.com/TigreGotico/ovos-stt-plugin-fasterwhisper): a sibling offline OVOS STT plugin for Whisper models.
-- [OpenVoiceOS/ovos-plugin-manager](https://github.com/OpenVoiceOS/ovos-plugin-manager): discovers and loads this plugin through the `opm.stt` entry point.
+- [k2-fsa/sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx): the speech recognition toolkit that this plugin wraps.
+- [ovos-stt-plugin-onnx-asr](https://github.com/OpenVoiceOS/ovos-stt-plugin-onnx-asr): an offline OVOS STT plugin on the `onnx-asr` runtime.
+- [ovos-stt-plugin-fasterwhisper](https://github.com/OpenVoiceOS/ovos-stt-plugin-fasterwhisper): an offline OVOS STT plugin for Whisper models.
+- [ovos-plugin-manager](https://github.com/OpenVoiceOS/ovos-plugin-manager): finds and loads this plugin through the `opm.stt` entry point.
 
 ## License
 
-This project is licensed under the Apache License 2.0. See [LICENSE](LICENSE) for the full text.
+Apache License 2.0. See [LICENSE](LICENSE). Each model has its own license.
